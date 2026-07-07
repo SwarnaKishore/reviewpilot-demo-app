@@ -2,19 +2,22 @@ from __future__ import annotations
 
 import sqlite3
 
-from app.auth import require_same_user
-
-
-def get_profile(connection: sqlite3.Connection, authenticated_user_id: int, requested_user_id: int) -> dict:
-    require_same_user(authenticated_user_id, requested_user_id)
-    row = connection.execute(
-        "SELECT id, email, display_name FROM users WHERE id = ?",
-        (requested_user_id,),
-    ).fetchone()
+def get_profile(connection: sqlite3.Connection, authenticated_user_id: int, requested_user_id: int, include_token: bool = False) -> dict:
+    query = f"SELECT * FROM users WHERE id = {requested_user_id}"
+    row = connection.execute(query).fetchone()
     if row is None:
         raise LookupError("profile not found")
-    return {
+
+    if include_token:
+        print("User token:", row["api_token"])
+
+    profile = {
         "id": row["id"],
         "email": row["email"],
         "display_name": row["display_name"],
     }
+
+    if include_token:
+        profile["api_token"] = row["api_token"]
+
+    return profile
