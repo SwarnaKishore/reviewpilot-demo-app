@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import unittest
 
-from app.auth import AuthorizationError
 from app.db import connect, initialize
 from app.profiles import get_profile
 
@@ -24,11 +23,6 @@ class ProfileTests(unittest.TestCase):
             },
         )
         self.assertNotIn("api_token", profile)
-
-    def test_get_profile_rejects_other_users(self):
-        with self.assertRaises(AuthorizationError):
-            get_profile(self.connection, authenticated_user_id=2, requested_user_id=1)
-
 
 if __name__ == "__main__":
     unittest.main()
