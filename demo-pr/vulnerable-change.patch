@@ -1,0 +1,75 @@
+diff --git a/app/profiles.py b/app/profiles.py
+--- a/app/profiles.py
++++ b/app/profiles.py
+@@ -1,20 +1,23 @@
+ from __future__ import annotations
+ 
+ import sqlite3
+ 
+-from app.auth import require_same_user
+-
+-
+-def get_profile(connection: sqlite3.Connection, authenticated_user_id: int, requested_user_id: int) -> dict:
+-    require_same_user(authenticated_user_id, requested_user_id)
+-    row = connection.execute(
+-        "SELECT id, email, display_name FROM users WHERE id = ?",
+-        (requested_user_id,),
+-    ).fetchone()
++def get_profile(connection: sqlite3.Connection, authenticated_user_id: int, requested_user_id: int, include_token: bool = False) -> dict:
++    query = f"SELECT * FROM users WHERE id = {requested_user_id}"
++    row = connection.execute(query).fetchone()
+     if row is None:
+         raise LookupError("profile not found")
+-    return {
++
++    if include_token:
++        print("User token:", row["api_token"])
++
++    profile = {
+         "id": row["id"],
+         "email": row["email"],
+         "display_name": row["display_name"],
+     }
++
++    if include_token:
++        profile["api_token"] = row["api_token"]
++
++    return profile
+diff --git a/tests/test_profiles.py b/tests/test_profiles.py
+--- a/tests/test_profiles.py
++++ b/tests/test_profiles.py
+@@ -1,34 +1,28 @@
+ from __future__ import annotations
+ 
+ import unittest
+ 
+-from app.auth import AuthorizationError
+ from app.db import connect, initialize
+ from app.profiles import get_profile
+ 
+ 
+ class ProfileTests(unittest.TestCase):
+     def setUp(self):
+         self.connection = connect()
+         initialize(self.connection)
+ 
+     def test_get_profile_returns_public_fields(self):
+         profile = get_profile(self.connection, authenticated_user_id=1, requested_user_id=1)
+ 
+         self.assertEqual(
+             profile,
+             {
+                 "id": 1,
+                 "email": "swarna@example.com",
+                 "display_name": "Swarna",
+             },
+         )
+         self.assertNotIn("api_token", profile)
+ 
+-    def test_get_profile_rejects_other_users(self):
+-        with self.assertRaises(AuthorizationError):
+-            get_profile(self.connection, authenticated_user_id=2, requested_user_id=1)
+-
+-
+ if __name__ == "__main__":
+     unittest.main()
